@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VMP HUB | Downloads & Modding</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%238b6cf6'/><path d='M7 9l9 15 9-15' fill='none' stroke='white' stroke-width='4'/></svg>">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font:600 16px/1.5 "Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 90% 60%,#3d1038,transparent 55%),radial-gradient(circle at 10% 10%,#241a3c,transparent 60%),#140b1d fixed}
+body::before{content:"VMP";position:fixed;inset:0;display:grid;place-items:center;font:900 38vw/1 system-ui;color:#7e4cc4;opacity:.7;filter:blur(14px);z-index:-1;pointer-events:none}
+header,main,footer{max-width:1060px;margin:auto;padding:16px;text-align:center}footer{padding-bottom:140px}
+h1,h2,h3{color:#bd7cff;text-transform:uppercase;margin:12px 0}h1{font-size:clamp(2rem,6vw,2.6rem);letter-spacing:3px}
+a{color:#cda6ff}small{color:#d3cbe0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,280px));justify-content:center;gap:24px}
+.card,.row{background:#ffffff12;border:1px solid #ffffff26;backdrop-filter:blur(12px);border-radius:26px;padding:18px;overflow-wrap:anywhere}
+.card h3 a{text-decoration:none;color:inherit}.hero{max-width:520px;margin:auto;border:2px solid #a9d4ff;box-shadow:0 0 28px #8fb8ff66}
+.row{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:8px auto;border-radius:18px;text-align:left}
+input,button,.btn{font:inherit;color:#fff;background:#ffffff14;border:1px solid #ffffff40;border-radius:99px;padding:9px 20px;margin:4px;max-width:100%;text-decoration:none;cursor:pointer}
+.play{width:68px;height:68px;padding:0;border-radius:50%;font-size:24px;flex:none}.row .play{width:40px;height:40px;font-size:15px}
+input[type=range]{width:100%;padding:0;accent-color:#bd7cff}
+select{font:inherit;color:#fff;background:#2a1a3d;border-radius:99px;padding:9px}
+form{display:grid;max-width:460px;margin:auto}#s{display:flex;justify-content:center;flex-wrap:wrap}
+nav{position:fixed;bottom:12px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;padding:0 8px;z-index:2}
+nav a{color:#fff;text-decoration:none;text-transform:uppercase;font-size:14px;padding:8px 16px;margin:4px;border-radius:99px;background:#3a254fdd;border:1px solid #ffffff40}
+nav a[aria-current]{border-color:#8fc2ff;box-shadow:0 0 14px #8fb8ff88}
+#msg{position:fixed;top:16px;right:16px;background:#6d4fe0;padding:10px 16px;border-radius:12px;z-index:3}#msg:empty{display:none}
+</style></head><body>
+<header><h1>VMP HUB</h1><small>Your Modding & Audio Hub.</small>
+<nav><a href="#home">Explore</a><a href="#apk">APKs</a><a href="#audio">Audio</a><a href="#mod">Mod Maker</a><a href="#maker">Audio Maker</a><a href="#owner">Owner</a></nav></header>
+<main></main><footer><a href="#credits">Credits</a></footer><div id="msg" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),main=$('main');let home;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const toast=t=>{$('#msg').textContent=t;setTimeout(()=>$('#msg').textContent='',4000)};
+async function api(url,method='GET',body){
+  let r,d;try{r=await fetch(url,{method,headers:{'X-VMP':'1'},body:body instanceof File?body:body&&JSON.stringify(body)});d=await r.json()}catch(e){toast(body instanceof File?'Upload failed. The file may be too large, or the server stopped.':'Cannot reach the server. Is it still running?');throw e}
+  if(!r.ok){toast(d.error);throw d}return d}
+const playBtn=i=>`<button class="play" data-play="${i.id}" aria-label="Play ${esc(i.title)}">▶</button>`;
+const player=new Audio();let now;
+const paint=()=>document.querySelectorAll('[data-play]').forEach(b=>b.textContent=b.dataset.play==now&&!player.paused?'❚❚':'▶');
+player.onplay=player.onpause=paint;
+player.ontimeupdate=()=>document.querySelectorAll('[data-seek]').forEach(r=>r.value=r.dataset.seek==now&&player.duration?player.currentTime/player.duration*100:0);
+document.addEventListener('click',e=>{const id=e.target.dataset.play;if(!id)return;if(now!=id){now=id;player.src='/media/'+id}else if(!player.paused)return player.pause();player.play().catch(()=>toast('Could not play'))});
+document.addEventListener('input',e=>{if(e.target.dataset.seek==now&&player.duration)player.currentTime=e.target.value/100*player.duration});
+function card(i,mode){
+  const b=(a,t)=>`<button data-a="${a}" data-id="${i.id}">${t}</button> `;
+  return `<div class="card" data-item="${i.id}" style="cursor:pointer"><h3><a href="#item/${i.id}">${esc(i.title)}</a></h3><p>${esc(i.description)}</p>
+  <small>${esc(i.category)} ${esc(i.version)}<br>${(i.size/1048576).toFixed(2)} MB, ${new Date(i.created*1000).toLocaleDateString()}, by ${esc(i.uploader)}<br>${i.downloads} downloads${mode?', '+i.status:''}${i.featured?', featured':''}</small>
+  ${i.kind=='audio'?`${playBtn(i)}<input type="range" value="0" data-seek="${i.id}" aria-label="Seek">`:''}
+  <p><a class="btn" href="/download/${i.id}">Download</a> ${mode?b('edit','Edit')+b('delete','Delete'):''}${mode=='owner'?b(i.status=='live'?'remove':'restore',i.status=='live'?'Remove':'Restore')+b('feature','Feature'):''}</p></div>`}
+async function list(el,p,mode){
+  const d=await api('/api/items?'+new URLSearchParams(p));
+  el.innerHTML=`<p><small>${d.total} results</small></p><div class="grid">${d.items.map(i=>card(i,mode)).join('')||'Nothing here yet.'}</div>`+
+  (d.total>12?`<p><button data-p="-1">Previous</button> Page ${p.page||1} <button data-p="1">Next</button></p>`:'');
+  el.onclick=e=>{const s=+e.target.dataset.p;if(s){p.page=Math.min(Math.max((p.page||1)+s,1),Math.ceil(d.total/12));list(el,p,mode)}};
+  return d}
+async function library(base){
+  main.innerHTML=`<input id="q" placeholder="Search"> <select id="cat"><option value="">All categories</option></select> <select id="sort"><option value="new">Newest</option><option value="old">Oldest</option></select><div id="out"></div>`;
+  const go=()=>list($('#out'),{...base,q:$('#q').value,category:$('#cat').value,sort:$('#sort').value});
+  const d=await go();$('#cat').innerHTML+=d.categories.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('#q').oninput=$('#cat').onchange=$('#sort').onchange=go}
+function form(fields,label,fn){
+  const f=document.createElement('form');
+  f.innerHTML=fields.map(([n,t,type])=>`<label>${t}<br><input name="${n}" type="${type||'text'}" ${['description','version','category'].includes(n)?'':'required'}></label>`).join('')+`<button>${label}</button>`;
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(f)))}finally{b.disabled=false}};
+  main.append(f)}
+async function panel(role){
+  if(home.me?.role!=role){main.innerHTML=`<h2>${{mod:'Mod Maker',audio:'Audio Maker',owner:'Owner'}[role]} sign in</h2>`;
+    return form([...(role=='owner'?[]:[['name','Creator name'],['password','Password (new names are registered)','password']]),['code','Access code','password']],'Sign in',async v=>{await api('/api/login','POST',{...v,role});render()})}
+  main.innerHTML=`<h2>${role=='owner'?'Owner dashboard':'Upload'}</h2><p><button data-a="logout">Sign out</button></p>`;
+  if(role!='owner')form([['title','Title'],['description','Description'],...(role=='mod'?[['version','Version']]:[]),['category','Category'],['file','File','file']],'Publish',async({file,...v})=>{toast('Uploading…');await api('/api/upload?'+new URLSearchParams({...v,filename:file.name}),'POST',file);toast('Published');render()});
+  else{
+    form([['title','Announcement title'],['content','Announcement']],'Post',async v=>{await api('/api/owner/news','POST',v);render()});
+    const d=await api('/api/owner/data');
+    main.insertAdjacentHTML('beforeend','<h3>Announcements</h3>'+home.news.map(n=>`<p>${esc(n.title)} <button data-a="pin" data-id="${n.id}">${n.pinned?'Unpin':'Pin'}</button> <button data-a="unnews" data-id="${n.id}">Delete</button></p>`).join('')+
+    '<h3>Creators</h3>'+d.creators.map(c=>`<p>${esc(c.name)} (${c.role}, ${c.uploads} uploads) <button data-a="suspend" data-id="${c.id}">${c.active?'Suspend':'Restore'}</button></p>`).join('')+
+    '<details><summary>Moderation history</summary>'+d.logs.map(l=>`<p><small>${new Date(l.created*1000).toLocaleString()}: ${l.action} #${l.item} ${esc(l.reason)}</small></p>`).join('')+'</details>')}
+  const out=document.createElement('div');main.append(out);await list(out,role=='owner'?{all:1}:{mine:1},role=='owner'?'owner':'mine')}
+main.addEventListener('click',async e=>{
+  const c=e.target.closest('.card[data-item]');if(c&&!e.target.closest('a,button,input'))location.hash='item/'+c.dataset.item;
+  const {a,id}=e.target.dataset;if(!a)return;
+  if(a=='logout')await api('/api/logout','POST');
+  else if(a=='delete'){if(!confirm('Delete permanently?'))return;await api('/api/items/'+id,'DELETE')}
+  else if(a=='edit'){const i=(await api(`/api/items?id=${id}&${home.me.role=='owner'?'all':'mine'}=1`)).items[0];
+    const title=prompt('Title',i.title),description=title&&prompt('Description',i.description);if(description==null||!title)return;await api('/api/items/'+id,'POST',{title,description})}
+  else{const reason=a=='remove'?prompt('Reason for removal'):'';if(reason===null)return;await api('/api/owner/'+a,'POST',{id:+id,reason})}
+  render()});
+async function render(){
+  home=await api('/api/home');const [page,id]=location.hash.slice(1).split('/');
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+(page||'home')));
+  if(page=='apk'||page=='audio')return library({kind:page});
+  if(page=='search')return library({}).then(()=>{$('#q').value=decodeURIComponent(id||'');$('#q').oninput()});
+  if(page=='item'){main.innerHTML='<div></div>';return list(main.firstChild,{id})}
+  if(page=='mod'||page=='owner')return panel(page);
+  if(page=='maker')return panel('audio');
+  if(page=='credits'){main.innerHTML='<h2>Credits</h2><div class="grid">'+['Mystic','2Punch','VedaModz','Galaxy'].map(n=>`<div class="card"><h3>${n}</h3></div>`).join('')+'</div>';return}
+  const s=home.stats;
+  const [feat,top]=await Promise.all([api('/api/items?kind=audio&featured=1'),api('/api/items?kind=audio&sort=top')]);
+  const f=feat.items[0];
+  main.innerHTML=`<form id="s"><input name="q" placeholder="SEARCH SOUNDS & APKS"><button type="button" id="new">WHAT'S NEW</button></form>
+  <div id="news" hidden>${home.news.map(n=>`<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.content)}</p></div>`).join('')||'<p>No announcements yet.</p>'}</div>
+  ${f?`<h2>Featured audio</h2><div class="hero">${card(f)}</div>`:''}
+  <h2>Top downloads</h2>${top.items.slice(0,3).map((i,n)=>`<div class="row"><span>${n+1}. ${esc(i.title)} - ${i.downloads}</span>${playBtn(i)}</div>`).join('')||'<p>No sounds yet.</p>'}
+  <h2>Sounds</h2><div id="b"></div><h2>APKs</h2><div id="a"></div><p><small>${s.apks||0} APKs, ${s.audios||0} audios, ${s.downloads||0} downloads</small></p>`;
+  $('#s').onsubmit=e=>{e.preventDefault();location.hash='search/'+encodeURIComponent(e.target.q.value)};
+  $('#new').onclick=()=>$('#news').hidden=!$('#news').hidden;
+  list($('#b'),{kind:'audio'});list($('#a'),{kind:'apk',featured:1})}
+if(location.protocol=='file:')main.innerHTML='<h2>Not running yet</h2><p>Close this tab and run <b>python server.py</b> in this folder, then open http://localhost:8000.</p>';
+else{onhashchange=render;render()}
+</script></body></html>
